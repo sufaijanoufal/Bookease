@@ -24,3 +24,14 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+.service-card {
+  border: 2px solid #d1d5db;
+  border-radius: 12px;
+  background-color: white;
+}
+
+.service-card.selected {
+  border-color: #2563eb;
+  background-color: #eff6ff;
+}
