@@ -1,6 +1,6 @@
-name: BookEaase CI
 
-#when should this workflow run?
+name: BookEase CI
+
 on:
   push:
     branches:
@@ -10,35 +10,29 @@ on:
     branches:
       - main
 
-  jobs:
-    build:
-      name: Test and Build BookEase
-      runs-on: ubuntu-latest
+jobs:
+  build:
+    name: Test and Build BookEase
+    runs-on: ubuntu-latest
 
-      steps:
-        #step 1 :Download the code from the repository
-        - name: Checkout code
-          uses: actions/checkout@v4
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-        #step2: Install Node.js
-        - name: Setup Node.js
-          uses: actions/setup-node@v3
-          with:
-            node-version: 22
-            cache: npm
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
 
-        #step3: Install dependencies
-        - name: Install dependencies
-          run: npm ci
+      - name: Install dependencies
+        run: npm ci
 
-        #step4: Run ESLint
-        - name: Run ESLint
-          run: npm run lint
+      - name: Run ESLint
+        run: npm run lint
 
-        #step5: Run TypeScript type checking
-        - name: TypeScript check
-          run: npx tsc --noEmit
+      - name: TypeScript check
+        run: npx tsc --noEmit
 
-        #step 6 :Build Next.js
-         - name: Build application
-          run: npm run build
+      - name: Build application
+        run: npm run build
