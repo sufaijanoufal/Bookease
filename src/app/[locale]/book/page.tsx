@@ -14,11 +14,11 @@ type Business = {
   business_timezone: string;
 };
 
-export default async function BookPage() {
-  const t = await getTranslations("BookPage");
+export const instant = false;
 
+export default function BookPage() {
   return (
-    <Suspense fallback={<p className="p-6">{t("loading")}</p>}>
+    <Suspense fallback={<p className="p-6">Loading...</p>}>
       <BookPageContent />
     </Suspense>
   );
@@ -47,6 +47,7 @@ async function BookPageContent() {
           <h1 className="text-3xl font-bold text-gray-900">
             {t("title")}
           </h1>
+
           <p className="mt-2 text-gray-600">
             {t("description")}
           </p>

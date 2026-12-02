@@ -15,8 +15,8 @@ type Appointment = {
     duration_minutes: number;
     price: number;
     status: string;
-    services: { name: string } | null;
-    staff: { full_name: string } | null;
+    services: { name: string }[] | null;
+staff: { full_name: string }[] | null;
 };
 
 type Props = {
@@ -134,8 +134,8 @@ export default function AppointmentFilters({
         const matchesSearch =
             appointment.customer_name.toLowerCase().includes(search) ||
             appointment.customer_phone.includes(search) ||
-            (appointment.services?.name ?? "").toLowerCase().includes(search) ||
-            (appointment.staff?.full_name ?? "").toLowerCase().includes(search);
+            (appointment.services?.[0]?.name ?? "").toLowerCase().includes(search) ||
+            (appointment.staff?.[0]?.full_name ?? "").toLowerCase().includes(search);
 
         const matchesStatus =
             activeFilter === "all" ||
@@ -384,15 +384,13 @@ export default function AppointmentFilters({
                                             </div>
                                         </td>
 
-                                        <td className="p-4">
-                                            {appointment.services?.name ??
-                                                t("unknownService")}
-                                        </td>
+                   <td className="p-4">
+    {appointment.services?.[0]?.name ?? t("unknownService")}
+</td>
 
-                                        <td className="p-4">
-                                            {appointment.staff?.full_name ??
-                                                t("unknownStaff")}
-                                        </td>
+<td className="p-4">
+    {appointment.staff?.[0]?.full_name ?? t("unknownStaff")}
+</td>
 
                                         <td className="p-4">
                                             <div>

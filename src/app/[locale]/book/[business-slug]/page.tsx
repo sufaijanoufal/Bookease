@@ -29,10 +29,10 @@ type PageProps = {
   }>;
 };
 
-async function BookingPageLoading() {
-  const t = await getTranslations("BookingPage");
+export const instant = false;
 
-  return <p className="p-6">{t("loading")}</p>;
+function BookingPageLoading() {
+  return <p className="p-6">Loading...</p>;
 }
 
 export default function BookingPage({ params }: PageProps) {

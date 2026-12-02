@@ -2,12 +2,13 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { hasLocale, NextIntlClientProvider } from "next-intl";
-import { getMessages, setRequestLocale } from "next-intl/server";
+import { hasLocale } from "next-intl";
+import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { routing } from "@/i18n/routing";
-import PublicHeader from "@/components/PublicHeader";
+import LocaleProviders from "./LocaleProviders";
 import "../globals.css";
 
 const geistSans = Geist({
@@ -44,8 +45,6 @@ export default async function LocaleLayout({
 
     setRequestLocale(locale);
 
-    const messages = await getMessages();
-
     return (
         <html
             lang={locale}
@@ -53,10 +52,11 @@ export default async function LocaleLayout({
             className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
         >
             <body className="min-h-full flex flex-col">
-                <NextIntlClientProvider messages={messages}>
-                    <PublicHeader />
-                    {children}
-                </NextIntlClientProvider>
+                <Suspense fallback={<div className="min-h-screen" />}>
+    <LocaleProviders>
+        {children}
+    </LocaleProviders>
+</Suspense>
             </body>
         </html>
     );

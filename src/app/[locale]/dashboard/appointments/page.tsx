@@ -14,8 +14,8 @@ type Appointment = {
     duration_minutes: number;
     price: number;
     status: string;
-    services: { name: string } | null;
-    staff: { full_name: string } | null;
+    services: { name: string }[] | null;
+    staff: { full_name: string }[] | null;
 };
 
 export const instant = false;
