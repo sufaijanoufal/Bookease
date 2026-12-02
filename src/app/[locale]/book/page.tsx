@@ -34,9 +34,16 @@ async function BookPageContent() {
     "get_public_businesses"
   );
 
-  if (error) {
-    throw new Error("Unable to load businesses.");
-  }
+ if (error) {
+  console.error("get_public_businesses RPC failed:", {
+    message: error.message,
+    code: error.code,
+    details: error.details,
+    hint: error.hint,
+  });
+
+  throw new Error("Unable to load businesses.");
+}
 
   const businessList = (businesses ?? []) as Business[];
 
