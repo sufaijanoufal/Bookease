@@ -88,7 +88,7 @@ export default function StaffServiceAssignment({
         return () => {
             active = false;
         };
-    }, [isOpen, businessId, staffId]);
+  }, [isOpen, businessId, staffId, t]);
 
     // Select or unselect a service
     function toggleService(serviceId: string) {

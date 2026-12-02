@@ -41,7 +41,7 @@ const serviceSchema = createServiceSchema({
     formState: { errors, isSubmitting },
 } = useForm<
     z.input<typeof serviceSchema>,
-    any,
+    unknown,
     z.output<typeof serviceSchema>
 >({
     resolver: zodResolver(serviceSchema),

@@ -29,15 +29,14 @@ export default function StaffList({
     editingStaff,
     setEditingStaff,
 }: StaffListProps) {
-
     const t = useTranslations("StaffList");
 
     const [staff, setStaff] = useState<Staff[]>([]);
     const [loading, setLoading] = useState(true);
 
+    // Fetch staff data without directly updating component state.
     const fetchStaff = useCallback(async () => {
         const supabase = createClient();
-        setLoading(true);
 
         const { data, error } = await supabase
             .from("staff")
@@ -45,18 +44,39 @@ export default function StaffList({
             .eq("business_id", businessId)
             .order("created_at", { ascending: false });
 
+        return { data, error };
+    }, [businessId]);
+
+    // Update React state after the asynchronous request completes.
+    useEffect(() => {
+        let active = true;
+
+        fetchStaff().then(({ data, error }) => {
+            if (!active) return;
+
+            if (error) {
+                console.error("Error fetching staff:", error.message);
+            } else {
+                setStaff(data ?? []);
+            }
+
+            setLoading(false);
+        });
+
+        return () => {
+            active = false;
+        };
+    }, [fetchStaff, refreshKey]);
+
+    async function refreshStaff() {
+        const { data, error } = await fetchStaff();
+
         if (error) {
             console.error("Error fetching staff:", error.message);
         } else {
             setStaff(data ?? []);
         }
-
-        setLoading(false);
-    }, [businessId]);
-
-    useEffect(() => {
-        fetchStaff();
-    }, [fetchStaff, refreshKey]);
+    }
 
     async function deactivateStaff(id: string) {
         const supabase = createClient();
@@ -66,13 +86,13 @@ export default function StaffList({
             .update({ is_active: false })
             .eq("id", id);
 
-      if (error) {
-    console.error("Staff deactivation error:", error.message);
-    alert(t("deactivateError"));
-    return;
-}
+        if (error) {
+            console.error("Staff deactivation error:", error.message);
+            alert(t("deactivateError"));
+            return;
+        }
 
-        await fetchStaff();
+        await refreshStaff();
     }
 
     async function activateStaff(id: string) {
@@ -83,12 +103,13 @@ export default function StaffList({
             .update({ is_active: true })
             .eq("id", id);
 
-      if (error) {
-    console.error("Staff activation error:", error.message);
-    alert(t("activateError"));
-    return;
-}
-        await fetchStaff();
+        if (error) {
+            console.error("Staff activation error:", error.message);
+            alert(t("activateError"));
+            return;
+        }
+
+        await refreshStaff();
     }
 
     if (loading) {
@@ -101,35 +122,36 @@ export default function StaffList({
 
     return (
         <div className="mt-10">
-
             {/* Staff heading */}
             <div className="mb-5 flex items-center justify-between">
                 <div>
-                   <h2 className="text-xl font-bold text-gray-900">
-    {t("title")}
-</h2>
-<p className="mt-1 text-sm text-gray-500">
-    {t("description")}
-</p>
+                    <h2 className="text-xl font-bold text-gray-900">
+                        {t("title")}
+                    </h2>
+
+                    <p className="mt-1 text-sm text-gray-500">
+                        {t("description")}
+                    </p>
                 </div>
 
                 <span className="rounded-full bg-gray-100 px-3 py-1 text-sm font-medium text-gray-700">
-                   {staff.length} {staff.length === 1 ? t("member") : t("members")}
+                    {staff.length}{" "}
+                    {staff.length === 1 ? t("member") : t("members")}
                 </span>
             </div>
-
-          
 
             {/* Empty state */}
             {staff.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-gray-300 bg-white p-10 text-center">
                     <div className="text-3xl">♙</div>
+
                     <h3 className="mt-3 font-semibold text-gray-800">
-    {t("emptyTitle")}
-</h3>
-<p className="mt-1 text-sm text-gray-500">
-    {t("emptyDescription")}
-</p>
+                        {t("emptyTitle")}
+                    </h3>
+
+                    <p className="mt-1 text-sm text-gray-500">
+                        {t("emptyDescription")}
+                    </p>
                 </div>
             ) : (
                 <div className="space-y-4">
@@ -140,7 +162,6 @@ export default function StaffList({
                         >
                             {/* Staff information */}
                             <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-
                                 <div className="flex items-center gap-4">
                                     <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gray-900 text-lg font-semibold text-white">
                                         {member.full_name.charAt(0).toUpperCase()}
@@ -162,27 +183,12 @@ export default function StaffList({
                                                     : "bg-gray-100 text-gray-600"
                                             }`}
                                         >
-                                            {member.is_active ? t("active") : t("inactive")}
+                                            {member.is_active
+                                                ? t("active")
+                                                : t("inactive")}
                                         </span>
                                     </div>
                                 </div>
-                                {editingStaff?.id === member.id && (
-    <div className="border-t border-blue-200 bg-blue-50/50 p-5">
-        <h4 className="mb-3 font-semibold text-gray-900">
-           {t("edit")} {member.full_name}
-        </h4>
-
-        <AddStaffForm
-            businessId={businessId}
-            staff={editingStaff}
-            onStaffAdded={() => {
-                setEditingStaff(null);
-                fetchStaff();
-            }}
-            onCancel={() => setEditingStaff(null)}
-        />
-    </div>
-)}
 
                                 {/* Actions */}
                                 <div className="flex flex-wrap gap-2">
@@ -191,7 +197,7 @@ export default function StaffList({
                                         onClick={() => setEditingStaff(member)}
                                         className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
                                     >
-                                       {t("edit")}
+                                        {t("edit")}
                                     </button>
 
                                     {member.is_active ? (
@@ -214,10 +220,28 @@ export default function StaffList({
                                 </div>
                             </div>
 
+                            {/* Edit staff form */}
+                            {editingStaff?.id === member.id && (
+                                <div className="border-t border-blue-200 bg-blue-50/50 p-5">
+                                    <h4 className="mb-3 font-semibold text-gray-900">
+                                        {t("edit")} {member.full_name}
+                                    </h4>
+
+                                    <AddStaffForm
+                                        businessId={businessId}
+                                        staff={editingStaff}
+                                        onStaffAdded={() => {
+                                            setEditingStaff(null);
+                                            refreshStaff();
+                                        }}
+                                        onCancel={() => setEditingStaff(null)}
+                                    />
+                                </div>
+                            )}
+
                             {/* Management sections */}
                             <div className="border-t border-gray-100 bg-gray-50/70 px-5 py-3">
                                 <div className="space-y-2">
-
                                     <details className="group rounded-lg border border-gray-200 bg-white">
                                         <summary className="flex cursor-pointer list-none items-center justify-between p-4 text-sm font-medium text-gray-800">
                                             <span>◇ {t("serviceAssignment")}</span>
@@ -265,7 +289,6 @@ export default function StaffList({
                                             />
                                         </div>
                                     </details>
-
                                 </div>
                             </div>
                         </div>

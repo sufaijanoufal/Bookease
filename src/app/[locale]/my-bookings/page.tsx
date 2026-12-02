@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { connection } from "next/server";
+import { Link } from "@/i18n/navigation";
 import { getTranslations } from "next-intl/server";
 import CancelBookingButton from "./CancelBookingButton";
 
@@ -96,12 +97,12 @@ async function MyBookingsContent() {
                     <p className="mt-2 text-gray-600">
                         {t("noBookingsDescription")}
                     </p>
-                    <a
-                        href="/book"
-                        className="mt-5 inline-block rounded-lg bg-blue-600 px-4 py-2 text-white"
-                    >
-                        {t("exploreServices")}
-                    </a>
+                    <Link
+    href="/book"
+    className="mt-5 inline-block rounded-lg bg-blue-600 px-4 py-2 text-white"
+>
+    {t("exploreServices")}
+</Link>
                 </div>
             ) : (
                 <div className="mt-8 space-y-10">

@@ -213,6 +213,8 @@ export default function AppointmentFilters({
         return key ? t(key) : status.replaceAll("_", " ");
     }
 
+    const now = new Date().getTime();
+
     return (
         <div>
             {/* Search */}
@@ -366,9 +368,8 @@ export default function AppointmentFilters({
                             </tr>
                         ) : (
                             filteredAppointments.map((appointment) => {
-                                const appointmentEnded =
-                                    new Date(appointment.ends_at).getTime() <=
-                                    Date.now();
+                               const appointmentEnded =
+    new Date(appointment.ends_at).getTime() <= now;
 
                                 return (
                                     <tr

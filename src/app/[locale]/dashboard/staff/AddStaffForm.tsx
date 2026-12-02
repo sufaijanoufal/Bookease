@@ -167,10 +167,10 @@ export default function AddStaffForm({
             )}
 
             {successMessage && (
-                <p className="mt-3 text-sm text-green-600">
-                    setSuccessMessage(t("successMessage"));
-                </p>
-            )}
+    <p className="mt-3 text-sm text-green-600">
+        {successMessage}
+    </p>
+)}
 
             <div className="mt-5 flex flex-wrap items-center gap-3">
                 <button

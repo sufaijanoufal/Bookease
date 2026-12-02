@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 
@@ -49,36 +49,61 @@ export default function StaffWorkingHoursManager({
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   
-  async function fetchHours() {
-    setLoading(true);
+ const fetchHours = useCallback(async () => {
+  const { data, error } = await supabase
+    .from("working_hours")
+    .select("*")
+    .eq("business_id", businessId)
+    .eq("staff_id", staffId)
+    .order("day_of_week")
+    .order("start_time");
 
-    const { data, error } = await supabase
-       .from("working_hours")
-       .select("*")
-       .eq("business_id",businessId)
-       .eq("staff_id",staffId)
-       .order("day_of_week")
-       .order("start_time");
+  return { data, error };
+}, [supabase, businessId, staffId]);
 
-   if (error) {
-  console.error("Working hours fetch error:", error.message);
-  setErrorMessage(t("loadError"));
-} else {
-  setHours(data ?? []);
-  setErrorMessage("");
+async function refreshHours() {
+  setLoading(true);
+
+  const { data, error } = await fetchHours();
+
+  if (error) {
+    console.error("Working hours fetch error:", error.message);
+    setErrorMessage(t("loadError"));
+  } else {
+    setHours(data ?? []);
+    setErrorMessage("");
+  }
+
+  setLoading(false);
 }
+
+useEffect(() => {
+  let active = true;
+
+  fetchHours().then(({ data, error }) => {
+    if (!active) return;
+
+    if (error) {
+      console.error("Working hours fetch error:", error.message);
+      setErrorMessage(t("loadError"));
+    } else {
+      setHours(data ?? []);
+      setErrorMessage("");
+    }
+
     setLoading(false);
-  }
+  });
 
-  useEffect(() => {
-    fetchHours();
-  },[businessId,staffId]);
+  return () => {
+    active = false;
+  };
+}, [fetchHours, t]);
 
-    function resetForm() {
-    setStartTime("09:00");
-    setEndTime("17:00");
-    setEditingId(null);
-  }
+function resetForm() {
+  setStartTime("09:00");
+  setEndTime("17:00");
+  setEditingId(null);
+}
 
   function handleEdit(record: WorkingHour) {
     if(!record.start_time || !record.end_time) return;
@@ -181,7 +206,7 @@ export default function StaffWorkingHoursManager({
 }
 
     resetForm();
-    await fetchHours();
+   await refreshHours();
   }
 
 async function handleDelete(record: WorkingHour) {
@@ -206,7 +231,7 @@ async function handleDelete(record: WorkingHour) {
     }
 
     setSuccessMessage(t("deleted"));
-    await fetchHours();
+    await refreshHours();
   }
 
    async function closeDay(day: number) {
@@ -257,7 +282,7 @@ async function handleDelete(record: WorkingHour) {
       resetForm();
     }
 
-    await fetchHours();
+    await refreshHours();
   }
 
  async function openDay(day: number) {
@@ -276,7 +301,7 @@ async function handleDelete(record: WorkingHour) {
   }
 
   setSuccessMessage(t("reopened", { day: t(`days.${day}`) }));
-  await fetchHours();
+  await refreshHours();
 }
 
 const selectedDayIsClosed = hours.some(
@@ -293,7 +318,7 @@ const selectedDayIsClosed = hours.some(
           setErrorMessage("");
           setSuccessMessage("");
           setEditingId(null);
-          fetchHours();
+          refreshHours();
         }}
         style={{
           backgroundColor: "#2563eb",

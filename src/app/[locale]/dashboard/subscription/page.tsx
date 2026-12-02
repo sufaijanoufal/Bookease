@@ -174,7 +174,7 @@ const t = await getTranslations("Subscription");
 
     const currentPlan = subscription.plans as unknown as Plan;
 
- const now = Date.now();
+ const now = new Date().getTime();
 
 const hasBookingAccess =
     business.is_active &&
@@ -267,13 +267,12 @@ const subscriptionStatus = statusMessages[subscription.status] ?? {
 
     const staffUsage = staffCount ?? 0;
 
-    const trialDaysRemaining = subscription.trial_ends_at
+   const trialDaysRemaining = subscription.trial_ends_at
     ? Math.ceil(
-          (new Date(subscription.trial_ends_at).getTime() - Date.now()) /
-              (1000 * 60 * 60 * 24)
-      )
+        (new Date(subscription.trial_ends_at).getTime() - now) /
+            (1000 * 60 * 60 * 24)
+    )
     : null;
-   
 
     return (
         <div className="p-8">

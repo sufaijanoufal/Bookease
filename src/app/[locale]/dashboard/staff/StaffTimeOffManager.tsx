@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 
@@ -33,9 +33,7 @@ export default function StaffTimeOffManager({
   businessId,
   staffId,
 }: Props) {
-
   const t = useTranslations("StaffTimeOffManager");
-
   const supabase = createClient();
 
   const [isOpen, setIsOpen] = useState(false);
@@ -52,32 +50,23 @@ export default function StaffTimeOffManager({
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
-  async function loadRecords() {
-    setLoading(true);
-    setErrorMessage("");
-
-    const { data, error } = await supabase
+const loadRecords = useCallback(async () => {
+  const { data, error } = await supabase
       .from("staff_time_off")
       .select("*")
       .eq("business_id", businessId)
       .eq("staff_id", staffId)
       .order("starts_at", { ascending: true });
 
-   if (error) {
-  console.error("Time-off load error:", error.message);
-  setErrorMessage(t("loadError"));
-} else {
+    if (error) {
+      console.error("Time-off load error:", error.message);
+      setErrorMessage(t("loadError"));
+    } else {
       setRecords(data ?? []);
     }
 
     setLoading(false);
-  }
-
-  useEffect(() => {
-    if (isOpen) {
-      loadRecords();
-    }
-  }, [isOpen, businessId, staffId]);
+  }, [supabase, businessId, staffId, t]);
 
   function resetForm() {
     setStartsAt("");
@@ -156,31 +145,23 @@ export default function StaffTimeOffManager({
 
     if (error) {
       if (error.code === "23P01") {
-        setErrorMessage(
-         t("overlapError")
-        );
-     } else {
-  console.error("Time-off save error:", error.message);
-  setErrorMessage(t("saveError"));
-}
+        setErrorMessage(t("overlapError"));
+      } else {
+        console.error("Time-off save error:", error.message);
+        setErrorMessage(t("saveError"));
+      }
 
       return;
     }
 
-    setSuccessMessage(
-      editingId
-        ? t("updated")
-        : t("added")
-    );
+    setSuccessMessage(editingId ? t("updated") : t("added"));
 
     resetForm();
     await loadRecords();
   }
 
   async function handleDelete(id: string) {
-    const confirmed = window.confirm(
-      t("confirmDelete")
-    );
+    const confirmed = window.confirm(t("confirmDelete"));
 
     if (!confirmed) return;
 
@@ -194,11 +175,11 @@ export default function StaffTimeOffManager({
       .eq("business_id", businessId)
       .eq("staff_id", staffId);
 
-   if (error) {
-  console.error("Time-off delete error:", error.message);
-  setErrorMessage(t("deleteError"));
-  return;
-}
+    if (error) {
+      console.error("Time-off delete error:", error.message);
+      setErrorMessage(t("deleteError"));
+      return;
+    }
 
     if (editingId === id) {
       resetForm();
@@ -211,23 +192,30 @@ export default function StaffTimeOffManager({
   return (
     <div className="mt-4 border-t pt-4">
       <button
-  type="button"
-  onClick={() => {
-    setIsOpen(!isOpen);
-    setSuccessMessage("");
-    setErrorMessage("");
-  }}
-  style={{
-    backgroundColor: "#2563eb",
-    color: "#ffffff",
-    padding: "8px 12px",
-    borderRadius: "6px",
-    fontSize: "14px",
-    marginTop: "12px",
-  }}
->
-  {isOpen ? t("hideTimeOff") : t("manageTimeOff")}
-</button>
+        type="button"
+       onClick={() => {
+  const opening = !isOpen;
+
+  setIsOpen(opening);
+  setSuccessMessage("");
+  setErrorMessage("");
+
+  if (opening) {
+    setLoading(true);
+  }
+}}
+        style={{
+          backgroundColor: "#2563eb",
+          color: "#ffffff",
+          padding: "8px 12px",
+          borderRadius: "6px",
+          fontSize: "14px",
+          marginTop: "12px",
+        }}
+      >
+        {isOpen ? t("hideTimeOff") : t("manageTimeOff")}
+      </button>
+
       {isOpen && (
         <div className="mt-4 space-y-5">
           <h3 className="font-semibold">{t("title")}</h3>
@@ -282,10 +270,10 @@ export default function StaffTimeOffManager({
                 className="rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-50"
               >
                 {saving
-  ? t("saving")
-  : editingId
-    ? t("updateTimeOff")
-    : t("addTimeOff")}
+                  ? t("saving")
+                  : editingId
+                    ? t("updateTimeOff")
+                    : t("addTimeOff")}
               </button>
 
               {editingId && (
@@ -314,9 +302,7 @@ export default function StaffTimeOffManager({
             {loading ? (
               <p className="text-sm text-gray-500">{t("loading")}</p>
             ) : records.length === 0 ? (
-              <p className="text-sm text-gray-500">
-                {t("empty")}
-              </p>
+              <p className="text-sm text-gray-500">{t("empty")}</p>
             ) : (
               <div className="space-y-3">
                 {records.map((record) => (
@@ -345,7 +331,7 @@ export default function StaffTimeOffManager({
                         onClick={() => handleEdit(record)}
                         className="text-blue-600"
                       >
-                       {t("edit")}
+                        {t("edit")}
                       </button>
 
                       <button

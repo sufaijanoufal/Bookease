@@ -2,8 +2,6 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
-import AddServiceForm from "./AddServiceForm";
-import ServicesList from "./ServicesList";
 import ServicesManager from "./ServicesManager";
 
 export const instant = false;
