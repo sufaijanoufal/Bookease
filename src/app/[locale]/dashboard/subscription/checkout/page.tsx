@@ -1,9 +1,11 @@
+
 import { connection } from "next/server";
 import { redirect, notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Suspense } from "react";
+import MoyasarPaymentForm from "@/components/subscription/MoyasarPaymentForm";
 
 type CheckoutPageProps = {
     params: Promise<{
@@ -31,13 +33,16 @@ async function CheckoutContent({
 
     const supabase = await createClient();
 
+    // 1. Verify the logged-in user.
     const {
         data: { user },
     } = await supabase.auth.getUser();
 
-  if (!user) redirect(`/${locale}/login`);
+    if (!user) {
+        redirect(`/${locale}/login`);
+    }
 
-    // Verify that this user owns a business.
+    // 2. Verify that this user owns a business.
     const { data: business, error: businessError } = await supabase
         .from("businesses")
         .select("id, name")
@@ -48,10 +53,11 @@ async function CheckoutContent({
         throw new Error(businessError.message);
     }
 
-   if (!business) {
-    return <div className="p-8">{t("noBusiness")}</div>;
-}
-    // Get the selected active plan.
+    if (!business) {
+        return <div className="p-8">{t("noBusiness")}</div>;
+    }
+
+    // 3. Get the selected active plan.
     const { data: plan, error: planError } = await supabase
         .from("plans")
         .select(`
@@ -74,7 +80,7 @@ async function CheckoutContent({
 
     if (!plan) notFound();
 
-    // Get this business's current subscription.
+    // 4. Get this business's current subscription.
     const { data: subscription, error: subscriptionError } =
         await supabase
             .from("subscriptions")
@@ -87,48 +93,91 @@ async function CheckoutContent({
     }
 
     if (!subscription) {
-    return <div className="p-8">{t("noSubscription")}</div>;
-}
+        return <div className="p-8">{t("noSubscription")}</div>;
+    }
 
-    if (subscription.plan_id === plan.id) {
+    // 5. Active subscriptions cannot purchase or switch plans.
+    if (subscription.status === "active") {
         return (
             <div className="p-8">
-               <p>{t("alreadyUsingPlan")}</p>
+                <p>{t("planUnavailable")}</p>
 
-<Link
-    href="/dashboard/subscription"
-    className="mt-4 inline-block text-blue-700 underline"
->
-    {t("backToSubscription")}
-</Link>
+                <Link
+                    href="/dashboard/subscription"
+                    className="mt-4 inline-block text-blue-700 underline"
+                >
+                    {t("backToSubscription")}
+                </Link>
             </div>
         );
     }
 
+    // 6. Past-due subscriptions must resolve their billing issue first.
+    if (subscription.status === "past_due") {
+        return (
+            <div className="p-8">
+                <p>{t("planUnavailable")}</p>
+
+                <Link
+                    href="/dashboard/subscription"
+                    className="mt-4 inline-block text-blue-700 underline"
+                >
+                    {t("backToSubscription")}
+                </Link>
+            </div>
+        );
+    }
+
+    // 7. During the trial, the current plan cannot be purchased again.
     if (
-        subscription.status !== "trialing" &&
-        subscription.status !== "active" &&
-        subscription.status !== "expired" &&
-        subscription.status !== "past_due" &&
-        subscription.status !== "cancelled"
+        subscription.status === "trialing" &&
+        subscription.plan_id === plan.id
+    ) {
+        return (
+            <div className="p-8">
+                <p>{t("alreadyUsingPlan")}</p>
+
+                <Link
+                    href="/dashboard/subscription"
+                    className="mt-4 inline-block text-blue-700 underline"
+                >
+                    {t("backToSubscription")}
+                </Link>
+            </div>
+        );
+    }
+
+    // 8. Only trialing, expired, and cancelled subscriptions
+    // can proceed to checkout.
+    if (
+        !["trialing", "expired", "cancelled"].includes(
+            subscription.status
+        )
     ) {
         return (
             <div className="p-8">
                 <p>{t("planUnavailable")}</p>
-                
+
+                <Link
+                    href="/dashboard/subscription"
+                    className="mt-4 inline-block text-blue-700 underline"
+                >
+                    {t("backToSubscription")}
+                </Link>
             </div>
         );
     }
 
+    // 9. Display the checkout page.
     return (
         <div className="max-w-2xl p-8">
             <h1 className="text-2xl font-bold">
-    {t("reviewPlan")}
-</h1>
+                {t("reviewPlan")}
+            </h1>
 
-<p className="mt-2 text-gray-600">
-    {t("business")}: {business.name}
-</p>
+            <p className="mt-2 text-gray-600">
+                {t("business")}: {business.name}
+            </p>
 
             <div className="mt-6 rounded-lg border bg-white p-6">
                 <h2 className="text-xl font-bold">
@@ -136,48 +185,51 @@ async function CheckoutContent({
                 </h2>
 
                 <p className="mt-2 text-gray-600">
-    {t(
-        plan.name === "Basic"
-            ? "basicDescription"
-            : plan.name === "Pro"
-              ? "proDescription"
-              : "planUnavailable"
-    )}
-</p>
+                    {t(
+                        plan.name === "Basic"
+                            ? "basicDescription"
+                            : plan.name === "Pro"
+                              ? "proDescription"
+                              : "planUnavailable"
+                    )}
+                </p>
 
-               <p className="mt-5 text-2xl font-bold">
-    {plan.price} {plan.currency}
-    <span className="text-sm font-normal text-gray-500">
-        {" "}{t("billingInterval")} {t(plan.billing_interval)}
-    </span>
-</p>
+                <p className="mt-5 text-2xl font-bold">
+                    {plan.price} {plan.currency}
 
-<div className="mt-5 space-y-2 text-sm text-gray-700">
-    <p>
-        {t("staff")}: {plan.max_staff ?? t("unlimited")}
-    </p>
-    <p>
-        {t("appointments")}:{" "}
-        {plan.max_appointments ?? t("unlimited")}
-    </p>
-</div>
+                    <span className="text-sm font-normal text-gray-500">
+                        {" "}
+                        {t("billingInterval")}{" "}
+                        {t(plan.billing_interval)}
+                    </span>
+                </p>
+
+                <div className="mt-5 space-y-2 text-sm text-gray-700">
+                    <p>
+                        {t("staff")}:{" "}
+                        {plan.max_staff ?? t("unlimited")}
+                    </p>
+
+                    <p>
+                        {t("appointments")}:{" "}
+                        {plan.max_appointments ?? t("unlimited")}
+                    </p>
+                </div>
             </div>
 
-          <div className="mt-6 rounded-md border border-blue-200 bg-blue-50 p-4">
-    <p className="font-medium text-blue-900">
-        {t("paymentNotConnected")}
-    </p>
-    <p className="mt-1 text-sm text-blue-800">
-        {t("paymentNotice")}
-    </p>
-</div>
+            <div className="mt-6 rounded-md border border-blue-200 bg-blue-50 p-4">
+                <MoyasarPaymentForm
+                    planId={plan.id}
+                    locale={locale as "en" | "ar"}
+                />
+            </div>
 
-<Link
-    href="/dashboard/subscription"
-    className="mt-6 inline-block rounded-md border px-5 py-2 text-sm font-medium hover:bg-gray-50"
->
-    {t("backToSubscription")}
-</Link>
+            <Link
+                href="/dashboard/subscription"
+                className="mt-6 inline-block rounded-md border px-5 py-2 text-sm font-medium hover:bg-gray-50"
+            >
+                {t("backToSubscription")}
+            </Link>
         </div>
     );
 }

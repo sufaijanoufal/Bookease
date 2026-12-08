@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
-
+import CancelSubscriptionButton from "@/components/subscription/CancelSubscriptionButton";
 
 type Plan = {
     id: string;
@@ -172,7 +172,16 @@ const t = await getTranslations("Subscription");
     );
 }
 
-    const currentPlan = subscription.plans as unknown as Plan;
+   console.log("SUBSCRIPTION DATA:", subscription);
+console.log("PLAN RELATION DATA:", subscription.plans);
+
+const currentPlan = subscription.plans as unknown as Plan;
+
+if (!currentPlan || !currentPlan.id) {
+    throw new Error(
+        "Current subscription plan is missing or could not be loaded."
+    );
+}
 
  const now = new Date().getTime();
 
@@ -412,6 +421,14 @@ const subscriptionStatus = statusMessages[subscription.status] ?? {
                             .
                         </p>
                     )}
+
+                    {subscription.status === "active" && (
+    <CancelSubscriptionButton
+        planName={currentPlan.name}
+        periodEnd={subscription.current_period_end}
+        locale={locale as "en" | "ar"}
+    />
+)}
             </div>
 
 
@@ -457,19 +474,24 @@ const subscriptionStatus = statusMessages[subscription.status] ?? {
                                 {t("appointmentLimit")}: {plan.max_appointments ?? t("unlimited")}
                             </li>
                         </ul>
-{plan.id === currentPlan.id ? (
+{["trialing", "active"].includes(subscription.status) &&
+plan.id === currentPlan.id ? (
     <p className="mt-5 rounded-md bg-gray-100 px-3 py-2 text-center text-sm font-medium">
         {t("currentPlan")}
     </p>
-) : ["trialing", "active", "expired", "past_due", "cancelled"].includes(
-    subscription.status
-) ? (
-   <Link
-    href={`/dashboard/subscription/checkout?plan=${plan.id}`}
-    className="mt-5 block rounded-md bg-black px-3 py-2 text-center text-sm font-medium text-white hover:bg-gray-800"
->
-    {t("choosePlan", { planName: plan.name })}
-</Link>
+) : ["trialing", "expired", "cancelled"].includes(
+      subscription.status
+  ) ? (
+    <Link
+        href={`/dashboard/subscription/checkout?plan=${plan.id}`}
+        className="mt-5 block rounded-md bg-black px-3 py-2 text-center text-sm font-medium text-white hover:bg-gray-800"
+    >
+        {t("choosePlan", { planName: plan.name })}
+    </Link>
+) : subscription.status === "active" ? (
+    <p className="mt-5 text-center text-sm text-gray-500">
+        Your current plan is active. Plan changes are not available.
+    </p>
 ) : (
     <p className="mt-5 text-center text-sm text-gray-500">
         {t("planUnavailable")}
