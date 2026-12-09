@@ -1,36 +1,191 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BookEase – Appointment Booking SaaS
+
+BookEase is a multilingual appointment booking SaaS platform designed for service-based businesses. It provides business owners with tools to manage services, staff, schedules, appointments, and subscriptions, while customers can discover businesses and book appointments online.
+
+**Live Demo:** https://bookease-eta.vercel.app
+
+**GitHub:** https://github.com/sufaijanoufal/Bookease
+
+> **Demo Notice:** BookEase is a portfolio project. Moyasar payments are configured for test mode only. No real payments are collected.
+
+## Features
+
+### Business Management
+- Business owner dashboard.
+- Service creation, editing, and deletion.
+- Staff management and activation/deactivation.
+- Staff-to-service assignments.
+- Staff time-off management.
+
+### Appointment Management
+- Appointment management.
+- Appointment status tracking.
+- Booking conflict prevention.
+- Public business booking functionality.
+
+### Subscription Management
+- Subscription plans and status management.
+- Moyasar payment integration using test mode.
+- Server-side payment verification.
+- Webhook-based payment confirmation.
+- Duplicate payment processing protection.
+- Payment history and subscription activity history.
+
+### Multilingual Support
+- English and Arabic.
+- Right-to-left (RTL) layout support.
+- Localized application routes and interface.
+
+## Application Screenshots
+
+### Owner Dashboard
+![BookEase Dashboard](docs/screenshots/dashboard.png)
+
+### Service Management
+![Service Management](docs/screenshots/services.png)
+
+### Staff Management
+![Staff Management](docs/screenshots/staff.png)
+
+### Appointment Management
+![Appointment Management](docs/screenshots/appointments.png)
+
+### Subscription Management
+![Subscription Management](docs/screenshots/subscription.png)
+
+### Arabic Interface
+![Arabic Interface](docs/screenshots/arabic-dashboard.png)
+
+### Customer Booking
+![BookEase Customer Booking](docs/screenshots/customer-booking.png)
+
+### Booking Confirmation
+![BookEase Booking Confirmation](docs/screenshots/booking-confirmation.png)
+
+## Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Next.js 16 | Full-stack application framework |
+| React 19 | User interface |
+| TypeScript | Type safety |
+| Tailwind CSS 4 | Styling |
+| Supabase | PostgreSQL database and authentication |
+| Supabase SSR | Server-side authentication |
+| next-intl | Internationalization |
+| React Hook Form | Form management |
+| Zod | Data validation |
+| Moyasar | Test-mode payment integration |
+| Resend | Email delivery integration |
+| Vercel | Deployment |
+
+## Architecture and Security
+
+BookEase uses a Next.js application with Supabase as its backend platform.
+
+Important implementation details include:
+
+- Server-side authentication and session handling.
+- Supabase Row Level Security (RLS) for data access control.
+- Business-scoped data access.
+- Server-side payment verification with Moyasar.
+- Webhook secret validation.
+- Database-level idempotency for subscription activation.
+- Validation of payment amount and currency before subscription activation.
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+- Node.js
+- npm
+- A Supabase project
+- Moyasar test credentials (for payment testing)
+
+### Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/sufaijanoufal/Bookease.git
+cd Bookease
+```
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Create a `.env.local` file in the project root and configure the required environment variables.
+
+### Environment Variables
+
+Use the variable names required by your application:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
+SUPABASE_SECRET_KEY=
+
+MOYASAR_SECRET_KEY=
+MOYASAR_PUBLISHABLE_KEY=
+MOYASAR_WEBHOOK_SECRET=
+
+NEXT_PUBLIC_APP_URL=
+
+RESEND_API_KEY=
+```
+
+**Important:**
+- Never commit `.env.local` or secret keys to GitHub.
+- Never expose `SUPABASE_SECRET_KEY`, `MOYASAR_SECRET_KEY`, or `MOYASAR_WEBHOOK_SECRET` in client-side code.
+- Use test credentials for the portfolio deployment.
+
+### Run Locally
+
+Start the development server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Production Build
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build
+npm run start
+```
 
-## Learn More
+## Payment Testing
 
-To learn more about Next.js, take a look at the following resources:
+The Moyasar integration is configured for test payments.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The application verifies payment status on the server and uses a protected database function to activate subscriptions only after successful payment verification.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The duplicate webhook processing protection has also been tested.
 
-## Deploy on Vercel
+No real money is collected through the portfolio demo.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Deployment
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The application is deployed using Vercel.
+
+Live application:
+
+https://bookease-eta.vercel.app
+
+## Future Improvements
+
+- Further end-to-end testing.
+- Production monitoring and operational improvements.
+- Additional booking and business-management enhancements.
+
+## Author
+
+Developed as a full-stack SaaS portfolio project.
+
+GitHub: https://github.com/sufaijanoufal
+
