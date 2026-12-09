@@ -36,7 +36,11 @@ type SubscriptionEvent = {
     created_at: string;
 };
 
-async function SubscriptionContent() {
+async function SubscriptionContent({
+    paymentStatus,
+}: {
+    paymentStatus?: string;
+}) {
     await connection();
    
     const locale = await getLocale();
@@ -288,6 +292,60 @@ const subscriptionStatus = statusMessages[subscription.status] ?? {
             <h1 className="text-2xl font-bold">
                 {t("title")}
             </h1>
+
+            {paymentStatus === "success" && (
+    <div
+        role="status"
+        className="mt-4 rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800"
+    >
+        <p className="font-semibold">
+            {locale === "ar"
+                ? "تم الدفع بنجاح"
+                : "Payment successful"}
+        </p>
+        <p className="mt-1">
+            {locale === "ar"
+                ? "تم تأكيد دفعتك وتحديث اشتراكك."
+                : "Your payment was verified and your subscription has been updated."}
+        </p>
+    </div>
+)}
+
+{paymentStatus === "failed" && (
+    <div
+        role="alert"
+        className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+    >
+        <p className="font-semibold">
+            {locale === "ar"
+                ? "فشل الدفع"
+                : "Payment failed"}
+        </p>
+        <p className="mt-1">
+            {locale === "ar"
+                ? "لم يتم إكمال الدفع. لم يتم تغيير اشتراكك. يمكنك المحاولة مرة أخرى."
+                : "Your payment could not be completed. Your subscription has not been changed. You can try again."}
+        </p>
+    </div>
+)}
+
+{paymentStatus === "processing" && (
+    <div
+        role="status"
+        className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800"
+    >
+        <p className="font-semibold">
+            {locale === "ar"
+                ? "جاري التحقق من الدفع"
+                : "Payment processing"}
+        </p>
+        <p className="mt-1">
+            {locale === "ar"
+                ? "لم نتمكن من تأكيد الدفع بعد. يرجى التحقق مرة أخرى لاحقًا."
+                : "We haven't confirmed your payment yet. Please check again shortly."}
+        </p>
+    </div>
+)}
 
             <p className="mt-2 text-sm text-gray-600">
                {t("manageDescription", { businessName: business.name })}
@@ -637,8 +695,22 @@ plan.id === currentPlan.id ? (
     );
 }
 
-export default async function SubscriptionPage() {
+export default async function SubscriptionPage({
+    searchParams,
+}: {
+    searchParams: Promise<{
+        payment?: string;
+    }>;
+}) {
     const t = await getTranslations("Subscription");
+
+    const params = await searchParams;
+
+    const paymentStatus = ["success", "failed", "processing"].includes(
+        params.payment ?? ""
+    )
+        ? params.payment
+        : undefined;
 
     return (
         <Suspense
@@ -648,7 +720,7 @@ export default async function SubscriptionPage() {
                 </div>
             }
         >
-            <SubscriptionContent />
+            <SubscriptionContent paymentStatus={paymentStatus} />
         </Suspense>
     );
 }
